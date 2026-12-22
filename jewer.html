@@ -63,7 +63,7 @@ footer{text-align:center;background:#4a171c;color:#f8dfaa;padding:25px;margin-to
 <button onclick="loadCategory('Bridal')">Bridal</button>
 <button onclick="showCart()">Cart 🛒 (<span id="cartCount">0</span>)</button>
 <button onclick="showWishlist()">Wishlist ♥</button>
-<button onclick="window.location.href='my-orders.html'">My Orders 📦</button>
+<button onclick="window.location.href='my-orders.html'">Track Test Order 📦</button>
 </nav>
 
 <section class="hero">
@@ -377,16 +377,9 @@ function prepareOrder(){
       ${summary}
       <h3>Total: ₹${money(total)}</h3>
 
-      <label>Customer Name</label>
-      <input id="orderName" type="text" placeholder="Enter name" style="width:100%;padding:12px;margin:8px 0">
-
-      <label>Mobile Number</label>
-      <input id="orderMobile" type="tel" placeholder="Enter mobile number" style="width:100%;padding:12px;margin:8px 0">
-
-      <label>Delivery Address</label>
-      <textarea id="orderAddress" placeholder="Enter delivery address" style="width:100%;padding:12px;margin:8px 0"></textarea>
-
-      <p style="color:#a15b00">Demo order only. No real payment will be collected.</p>
+      <label>Choose a nickname (do not use your real name)</label>
+      <input id="orderName" type="text" maxlength="30" placeholder="Example: Friend 1" style="width:100%;padding:12px;margin:8px 0">
+      <p style="color:#a15b00">TEST WEBSITE ONLY. Do not enter phone numbers, addresses, or payment details. No real purchase or delivery will happen.</p>
 
       <button class="cart-button buy" onclick="submitAarnaOrder()">
         Confirm Demo Order
@@ -403,64 +396,17 @@ function prepareOrder(){
 
 async function submitAarnaOrder(){
   const name = document.getElementById("orderName").value.trim();
-  const mobile = document.getElementById("orderMobile").value.trim();
-  const address = document.getElementById("orderAddress").value.trim();
   const message = document.getElementById("orderMessage");
-
-  if(!name || !mobile || !address){
-    message.textContent = "Please fill in all details.";
-    return;
-  }
-
-  if(!/^[0-9]{10}$/.test(mobile)){
-    message.textContent = "Enter a valid 10-digit mobile number.";
-    return;
-  }
-
-  message.textContent = "Submitting your demo order...";
-
+  if(!name || name.length > 30){ message.textContent = "Enter a nickname (up to 30 characters)."; return; }
+  message.textContent = "Submitting your test order...";
   try{
-    const response = await fetch("/api/orders",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        customer:{name,mobile,address},
-        items:cart.map(item=>({
-          id:item.id,
-          quantity:item.quantity || 1
-        }))
-      })
-    });
-
+    const response = await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer:{name},items:cart.map(item=>({id:item.id,quantity:item.quantity || 1}))})});
     const result = await response.json();
-
-    if(!response.ok){
-      throw new Error(result.message || "Order could not be submitted.");
-    }
-
-    cart = [];
-    saveCart();
-
-    document.getElementById("extraList").innerHTML = "";
-    document.getElementById("cartTotal").textContent = "Cart Total: ₹0";
-localStorage.setItem("aarnaLastOrderId", result.order.orderId);
-    document.getElementById("checkoutArea").innerHTML = `
-      <div style="text-align:center;padding:30px">
-        <h2 style="color:green">Order Confirmed!</h2>
-        <h3>AARNA JEWELLERY</h3>
-        <p>Order ID: <b>${String(result.order.orderId)}</b></p>
-        <h3>Total: ₹${money(result.order.total)}</h3>
-        <p>Your demo order has been saved successfully.</p>
-        <p>No payment has been processed.</p>
-        <button class="cart-button buy" onclick="backToProducts()">
-          Continue Shopping
-        </button>
-      </div>
-    `;
-
-  }catch(error){
-    message.textContent = error.message;
-  }
+    if(!response.ok) throw new Error(result.error || "Order could not be submitted.");
+    cart = []; saveCart(); document.getElementById("extraList").innerHTML = ""; document.getElementById("cartTotal").textContent = "Cart Total: ₹0";
+    localStorage.setItem("aarnaLastOrderId", result.order.orderId);
+    document.getElementById("checkoutArea").innerHTML = `<div style="text-align:center;padding:30px"><h2 style="color:green">Test Order Saved!</h2><h3>AARNA JEWELLERY</h3><p>Order ID: <b>${result.order.orderId}</b></p><h3>Total: ₹${money(result.order.total)}</h3><p>Your test order is saved for the website owner.</p><p>No payment or delivery will take place.</p><button class="cart-button buy" onclick="backToProducts()">Continue Browsing</button></div>`;
+  }catch(error){ message.textContent = error.message; }
 }
 
 function backToProducts(){

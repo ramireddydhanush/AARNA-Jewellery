@@ -60,10 +60,8 @@ button{
 
 <main>
   <h2>Track Your Orders 📦</h2>
-  <p>Enter your registered mobile number.</p>
-
-  <input id="mobile" type="tel" maxlength="10"
-  placeholder="10-digit mobile number">
+  <p>Enter the order ID shown after placing your test order.</p>
+  <input id="orderId" type="text" maxlength="60" placeholder="AARNA order ID">
 
   <button onclick="trackOrder()">Track My Orders</button>
 
@@ -74,77 +72,20 @@ button{
 
 <script>
 async function trackOrder(){
-
-  const mobile = document.getElementById("mobile").value.trim();
+  const orderId = document.getElementById("orderId").value.trim();
   const result = document.getElementById("result");
-
-  if(!/^\d{10}$/.test(mobile)){
-    result.textContent = "Enter a valid 10-digit mobile number.";
-    return;
-  }
-
-  result.textContent = "Finding your orders...";
-
-  try {
-
-    const response = await fetch(
-      `/api/orders/track?mobile=${encodeURIComponent(mobile)}`
-    );
-
-    const data = await response.json();
-
-    if(!response.ok) throw new Error(data.message);
-
+  if(!orderId){ result.textContent = "Enter your order ID."; return; }
+  result.textContent = "Finding your test order...";
+  try{
+    const response = await fetch(`/api/orders/track?orderId=${encodeURIComponent(orderId)}`);
+    const order = await response.json();
+    if(!response.ok) throw new Error(order.message || "Order not found.");
     result.replaceChildren();
-
-    const heading = document.createElement("h2");
-    heading.textContent = `My Orders (${data.length})`;
-    result.appendChild(heading);
-
-    data.forEach(order => {
-
-      const card = document.createElement("div");
-      card.style.cssText =
-        "border:1px solid #ddd;padding:15px;margin:15px 0;border-radius:10px;";
-
-      const title = document.createElement("h3");
-      title.textContent = "Order ID: " + order.orderId;
-      card.appendChild(title);
-
-      const status = document.createElement("p");
-      status.textContent = "Status: " + order.status;
-      card.appendChild(status);
-
-      (order.items || []).forEach(item => {
-        const p = document.createElement("p");
-        p.textContent =
-          `${item.name} × ${item.quantity} | ${item.weight || ""}`;
-        card.appendChild(p);
-      });
-
-      const total = document.createElement("p");
-      total.textContent = "Total: ₹" + order.total;
-      card.appendChild(total);
-
-      const date = document.createElement("p");
-      date.textContent =
-        "Ordered: " + new Date(order.createdAt).toLocaleString();
-      card.appendChild(date);
-const delivery = document.createElement("p");
-
-const deliveryDate = new Date(order.createdAt);
-deliveryDate.setDate(deliveryDate.getDate() + 5);
-
-delivery.textContent =
-  "Expected Delivery: " + deliveryDate.toLocaleDateString();
-
-card.appendChild(delivery);
-      result.appendChild(card);
-    });
-
-  } catch(error) {
-    result.textContent = error.message || "Unable to find orders.";
-  }
+    const card = document.createElement("div"); card.style.cssText="border:1px solid #ddd;padding:15px;margin:15px 0;border-radius:10px;";
+    [`Order ID: ${order.orderId}`,`Nickname: ${order.customer.name}`,`Status: ${order.status}`,`Test total: ₹${Number(order.total).toLocaleString("en-IN")}`,"TEST ONLY — no payment or delivery."].forEach(value=>{const p=document.createElement("p");p.textContent=value;card.appendChild(p);});
+    (order.items||[]).forEach(item=>{const p=document.createElement("p");p.textContent=`${item.name} × ${item.quantity} | ${item.weight||0} grams`;card.appendChild(p);});
+    result.appendChild(card);
+  }catch(error){ result.textContent=error.message || "Unable to find order."; }
 }
 </script>
 

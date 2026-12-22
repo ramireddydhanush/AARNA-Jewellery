@@ -6,15 +6,18 @@ const multer = require("multer");
 const cors = require("cors");
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // Basic setup
 app.use(cors());
 app.use(express.json());
 app.use("/images", express.static(path.join(__dirname, "images")));
+app.use("/images", express.static(path.join(DATA_DIR, "images")));
 
 // Make sure images folder exists
-const imagesFolder = path.join(__dirname, "images");
+const imagesFolder = path.join(DATA_DIR, "images");
 
 if (!fs.existsSync(imagesFolder)) {
   fs.mkdirSync(imagesFolder, { recursive: true });
@@ -101,7 +104,8 @@ const defaultProducts = [
 ];
 
 // Permanent product storage
-const productsFile = path.join(__dirname, "products.json");
+const productsFile = path.join(DATA_DIR, "products.json");
+if (!fs.existsSync(productsFile) && fs.existsSync(path.join(__dirname, "products.json"))) fs.copyFileSync(path.join(__dirname, "products.json"), productsFile);
 
 let products;
 
@@ -120,10 +124,9 @@ if (fs.existsSync(productsFile)) {
 
 products = products.map(product => ({
   ...product,
-  image: product.image ||
-    (product.id === 1
-      ? `http://localhost:${PORT}/images/bridal-necklace.png`
-      : images[product.category]),
+  image: product.image
+    ? String(product.image).replace(/^https?:\/\/localhost(?::\d+)?/, "")
+    : (product.id === 1 ? "/images/bridal-necklace.png" : images[product.category]),
   weight: Number(product.weight) || 0,
   purity: product.purity || "22K"
 }));
@@ -141,7 +144,7 @@ saveProducts();
 // AARNA DEMO ORDER STORAGE
 // =================================
 
-const ordersFile = path.join(__dirname, "orders.json");
+const ordersFile = path.join(DATA_DIR, "orders.json");
 
 let orders = [];
 
@@ -166,6 +169,15 @@ function saveOrders() {
     JSON.stringify(orders, null, 2)
   );
 }
+
+// Protect admin endpoints with a private key configured in the hosting dashboard.
+app.use("/api/admin", (req, res, next) => {
+  const expected = process.env.ADMIN_KEY;
+  const supplied = req.get("x-admin-key");
+  if (!expected) return res.status(503).json({ error: "Admin access is not configured." });
+  if (!supplied || supplied !== expected) return res.status(401).json({ error: "Admin key is missing or incorrect." });
+  next();
+});
 
 // Home
 app.get("/", (req, res) => {
@@ -219,120 +231,33 @@ app.post("/api/wishlist", (req, res) => {
 // =================================
 
 app.post("/api/orders", (req, res) => {
-  const { customer, items } = req.body;
-
-  if (
-    !customer ||
-    typeof customer.name !== "string" ||
-    !customer.name.trim() ||
-    typeof customer.mobile !== "string" ||
-    !customer.mobile.trim() ||
-    typeof customer.address !== "string" ||
-    !customer.address.trim() ||
-    !Array.isArray(items) ||
-    items.length === 0
-  ) {
-    return res.status(400).json({
-      error: "Please enter customer and order details."
-    });
-  }
-
-  if (
-    customer.name.length > 100 ||
-    customer.mobile.length > 30 ||
-    customer.address.length > 500 ||
-    items.length > 40
-  ) {
-    return res.status(400).json({
-      error: "Order details are too long."
-    });
-  }
-
+  const nickname = String(req.body?.customer?.name || "").trim();
+  const items = req.body?.items;
+  if (!nickname || nickname.length > 30 || !Array.isArray(items) || items.length < 1 || items.length > 40) return res.status(400).json({ error: "Enter a nickname and add products." });
   const orderItems = [];
-
   for (const item of items) {
-    const product = products.find(
-      p => p.id === Number(item.id)
-    );
-
+    const product = products.find(p => p.id === Number(item.id));
     const quantity = Number(item.quantity);
-
-    if (
-      !product ||
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 20
-    ) {
-      return res.status(400).json({
-        error: "Invalid product or quantity."
-      });
-    }
-
-    orderItems.push({
-      id: product.id,
-      name: product.name,
-      category: product.category,
-      image: product.image,
-      price: product.price,
-      weight: product.weight,
-      purity: product.purity,
-      quantity
-    });
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return res.status(400).json({ error: "Invalid product or quantity." });
+    orderItems.push({ id: product.id, name: product.name, category: product.category, image: product.image, price: product.price, weight: product.weight, purity: product.purity, quantity });
   }
-
-  const total = orderItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-
-  const order = {
-    orderId: "AARNA" + Date.now(),
-    customer: {
-      name: customer.name.trim(),
-      mobile: customer.mobile.trim(),
-      address: customer.address.trim()
-    },
-    items: orderItems,
-    total,
-    status: "Demo Order Received",
-    payment: "Demo Only - Not Paid",
-    createdAt: new Date().toISOString()
-  };
-
+  const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const order = { orderId: "AARNA-" + Date.now() + "-" + Math.floor(Math.random()*900+100), customer: { name: nickname }, items: orderItems, total, status: "Test Order Received", payment: "TEST ONLY - NO PAYMENT", createdAt: new Date().toISOString() };
   orders.unshift(order);
   saveOrders();
-
-  res.status(201).json({
-    message: "Demo order received successfully.",
-    order
-  });
+  res.status(201).json({ message: "Test order saved.", order });
 });
-
 // Get all orders for admin dashboard
 app.get("/api/admin/orders", (req, res) => {
   res.json(orders);
 });
 
 app.get("/api/orders/track", (req, res) => {
-  const mobile = String(req.query.mobile || "").replace(/\D/g, "");
-
-  if (!/^\d{10}$/.test(mobile)) {
-    return res.status(400).json({
-      message: "Enter a valid 10-digit mobile number."
-    });
-  }
-
-  const customerOrders = orders.filter(item =>
-    String(item.customer.mobile).replace(/\D/g, "") === mobile
-  );
-
-  if (!customerOrders.length) {
-    return res.status(404).json({
-      message: "No orders found for this mobile number."
-    });
-  }
-
-  res.json(customerOrders);
+  const orderId = String(req.query.orderId || "").trim();
+  if (!orderId || orderId.length > 60) return res.status(400).json({ message: "Enter your order ID." });
+  const order = orders.find(item => item.orderId === orderId);
+  if (!order) return res.status(404).json({ message: "No test order found. Check the order ID." });
+  res.json(order);
 });
 // Upload or change product photo
 app.post("/api/admin/products/:id/photo", (req, res) => {
@@ -359,8 +284,7 @@ app.post("/api/admin/products/:id/photo", (req, res) => {
       });
     }
 
-    product.image =
-      `http://localhost:${PORT}/images/${req.file.filename}`;
+    product.image = `/images/${req.file.filename}`;
 
     saveProducts();
 
@@ -501,7 +425,7 @@ app.get("/api/gold-rates", async (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(
     `AARNA Jewellery server running on port ${PORT}`
   );

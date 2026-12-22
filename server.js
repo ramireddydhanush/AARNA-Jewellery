@@ -1,432 +1,251 @@
-
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
-const multer = require("multer");
-const cors = require("cors");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_DIR = process.env.DATA_DIR || __dirname;
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const appDir = __dirname;
 
-// Basic setup
-app.use(cors());
-app.use(express.json());
-app.use("/images", express.static(path.join(__dirname, "images")));
-app.use("/images", express.static(path.join(DATA_DIR, "images")));
+app.use(express.json({ limit: "1mb" }));
+app.use("/images", express.static(path.join(appDir, "images")));
 
-// Make sure images folder exists
-const imagesFolder = path.join(DATA_DIR, "images");
-
-if (!fs.existsSync(imagesFolder)) {
-  fs.mkdirSync(imagesFolder, { recursive: true });
-}
-
-// Photo upload setup
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, imagesFolder);
-  },
-  filename: (req, file, cb) => {
-    const safeName = file.originalname.replace(
-      /[^a-zA-Z0-9.-]/g, "_"
-    );
-    cb(null, Date.now() + "-" + safeName);
-  }
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-    cb(null, allowed.includes(file.mimetype));
-  }
-});
-
-// Category images
-const images = {
-  Necklace: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600",
-  Earrings: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=600",
-  Bangles: "https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=600",
-  Rings: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600",
-  Temple: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=600",
-  Bridal: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600"
-};
-
-// Original 40 AARNA products
-const defaultProducts = [
-  {id:1,name:"Bridal Necklace",category:"Necklace",price:12500},
-  {id:2,name:"Lakshmi Gold Haram",category:"Necklace",price:18500},
-  {id:3,name:"Kasu Mala",category:"Necklace",price:14500},
-  {id:4,name:"Mango Necklace",category:"Necklace",price:11200},
-  {id:5,name:"Ruby Necklace",category:"Necklace",price:9800},
-  {id:6,name:"Pearl Necklace",category:"Necklace",price:8500},
-  {id:7,name:"Gold Choker",category:"Necklace",price:13500},
-  {id:8,name:"Temple Necklace",category:"Necklace",price:16500},
-  {id:9,name:"Gold Jhumkas",category:"Earrings",price:4200},
-  {id:10,name:"Chandbali Earrings",category:"Earrings",price:5500},
-  {id:11,name:"Peacock Earrings",category:"Earrings",price:3900},
-  {id:12,name:"Temple Earrings",category:"Earrings",price:4800},
-  {id:13,name:"Ruby Earrings",category:"Earrings",price:3500},
-  {id:14,name:"Hanging Earrings",category:"Earrings",price:5200},
-  {id:15,name:"Gold Bangles",category:"Bangles",price:8500},
-  {id:16,name:"Antique Bangles",category:"Bangles",price:6900},
-  {id:17,name:"Temple Bangles",category:"Bangles",price:9200},
-  {id:18,name:"Ruby Bangles",category:"Bangles",price:7500},
-  {id:19,name:"Gold Kada",category:"Bangles",price:10500},
-  {id:20,name:"Kundan Bangles",category:"Bangles",price:8800},
-  {id:21,name:"Bridal Gold Ring",category:"Rings",price:3200},
-  {id:22,name:"Ruby Ring",category:"Rings",price:2800},
-  {id:23,name:"Peacock Ring",category:"Rings",price:4100},
-  {id:24,name:"Temple Ring",category:"Rings",price:3600},
-  {id:25,name:"Lakshmi Pendant",category:"Temple",price:6500},
-  {id:26,name:"Temple Haram",category:"Temple",price:17500},
-  {id:27,name:"Temple Jhumka",category:"Temple",price:7200},
-  {id:28,name:"Temple Choker",category:"Temple",price:12000},
-  {id:29,name:"Bridal Vaddanam",category:"Bridal",price:22000},
-  {id:30,name:"Maang Tikka",category:"Bridal",price:4500},
-  {id:31,name:"Nethi Chutti",category:"Bridal",price:5200},
-  {id:32,name:"Jada Billalu",category:"Bridal",price:6800},
-  {id:33,name:"Gold Vanki",category:"Bridal",price:7800},
-  {id:34,name:"Nose Ring",category:"Bridal",price:2200},
-  {id:35,name:"Gold Anklets",category:"Bridal",price:3900},
-  {id:36,name:"Hathphool",category:"Bridal",price:5800},
-  {id:37,name:"Gold Waist Belt",category:"Bridal",price:14500},
-  {id:38,name:"Gold Chain",category:"Bridal",price:8200},
-  {id:39,name:"Pearl Jewellery Set",category:"Bridal",price:11000},
-  {id:40,name:"Bridal Jewellery Set",category:"Bridal",price:25000}
-];
-
-// Permanent product storage
-const productsFile = path.join(DATA_DIR, "products.json");
-if (!fs.existsSync(productsFile) && fs.existsSync(path.join(__dirname, "products.json"))) fs.copyFileSync(path.join(__dirname, "products.json"), productsFile);
-
-let products;
-
-if (fs.existsSync(productsFile)) {
-  try {
-    products = JSON.parse(
-      fs.readFileSync(productsFile, "utf8")
-    );
-  } catch (error) {
-    console.error("Could not read products.json:", error);
-    products = defaultProducts;
-  }
-} else {
-  products = defaultProducts;
+const seedPath = path.join(appDir, "products.json");
+let seedProducts = [];
+try {
+  if (fs.existsSync(seedPath)) seedProducts = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+} catch (error) {
+  console.error("Could not read products.json:", error.message);
+}
+if (!Array.isArray(seedProducts) || !seedProducts.length) {
+  seedProducts = [
+    {id:1,name:"Bridal Necklace",category:"Necklace",price:12500},
+    {id:2,name:"Lakshmi Gold Haram",category:"Necklace",price:18500},
+    {id:3,name:"Kasu Mala",category:"Necklace",price:14500},
+    {id:4,name:"Mango Necklace",category:"Necklace",price:11200},
+    {id:5,name:"Ruby Necklace",category:"Necklace",price:9800},
+    {id:6,name:"Pearl Necklace",category:"Necklace",price:8500}
+  ];
 }
 
-products = products.map(product => ({
-  ...product,
-  image: product.image
+function cleanProduct(product) {
+  const image = product.image
     ? String(product.image).replace(/^https?:\/\/localhost(?::\d+)?/, "")
-    : (product.id === 1 ? "/images/bridal-necklace.png" : images[product.category]),
-  weight: Number(product.weight) || 0,
-  purity: product.purity || "22K"
-}));
-
-function saveProducts() {
-  fs.writeFileSync(
-    productsFile,
-    JSON.stringify(products, null, 2)
-  );
+    : "";
+  return {
+    ...product,
+    image: image || "",
+    price: Number(product.price) || 0,
+    weight: Number(product.weight) || 0,
+    purity: product.purity || "22K"
+  };
 }
 
-saveProducts();
-
-// =================================
-// AARNA DEMO ORDER STORAGE
-// =================================
-
-const ordersFile = path.join(DATA_DIR, "orders.json");
-
-let orders = [];
-
-if (fs.existsSync(ordersFile)) {
-  try {
-    orders = JSON.parse(
-      fs.readFileSync(ordersFile, "utf8")
-    );
-
-    if (!Array.isArray(orders)) {
-      orders = [];
+async function initializeDatabase() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is missing. Add your Neon connection string in the hosting environment.");
+  }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS aarna_products (
+      id INTEGER PRIMARY KEY,
+      data JSONB NOT NULL
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS aarna_orders (
+      id BIGSERIAL PRIMARY KEY,
+      order_id TEXT UNIQUE NOT NULL,
+      data JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  const count = await pool.query("SELECT COUNT(*)::int AS count FROM aarna_products");
+  if (count.rows[0].count === 0) {
+    for (const raw of seedProducts) {
+      const product = cleanProduct(raw);
+      await pool.query(
+        "INSERT INTO aarna_products (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
+        [Number(product.id), JSON.stringify(product)]
+      );
     }
-  } catch (error) {
-    console.error("Could not read orders.json:", error);
-    orders = [];
+    console.log("AARNA product catalogue copied into the database.");
   }
 }
 
-function saveOrders() {
-  fs.writeFileSync(
-    ordersFile,
-    JSON.stringify(orders, null, 2)
-  );
-}
-
-// Protect admin endpoints with a private key configured in the hosting dashboard.
-app.use("/api/admin", (req, res, next) => {
+function requireAdmin(req, res, next) {
   const expected = process.env.ADMIN_KEY;
   const supplied = req.get("x-admin-key");
   if (!expected) return res.status(503).json({ error: "Admin access is not configured." });
   if (!supplied || supplied !== expected) return res.status(401).json({ error: "Admin key is missing or incorrect." });
   next();
-});
+}
+app.use("/api/admin", requireAdmin);
 
-// Home
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "jewer.html"));
-});
-app.get("/my-orders.html", (req, res) => {
-  res.sendFile(path.join(__dirname, "my-orders.html"));
-});
-app.get("/admin.html", (req, res) => {
-  res.sendFile(path.join(__dirname, "admin.html"));
-});
+app.get("/", (req, res) => res.sendFile(path.join(appDir, "jewer.html")));
+app.get("/my-orders.html", (req, res) => res.sendFile(path.join(appDir, "my-orders.html")));
+app.get("/admin.html", (req, res) => res.sendFile(path.join(appDir, "admin.html")));
 
-// Get all products
-app.get("/api/products", (req, res) => {
-  res.json(products);
-});
-
-// Get one product
-app.get("/api/products/:id", (req, res) => {
-  const product = products.find(
-    p => p.id === Number(req.params.id)
-  );
-
-  if (!product) {
-    return res.status(404).json({
-      error: "Product not found"
-    });
+app.get("/api/products", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT data FROM aarna_products ORDER BY id");
+    res.json(result.rows.map(row => row.data));
+  } catch (error) {
+    console.error(error);
+    res.status(503).json({ error: "Product catalogue is temporarily unavailable." });
   }
-
-  res.json(product);
 });
 
-// Cart
-app.post("/api/cart", (req, res) => {
-  res.json({
-    message: "Cart request received",
-    product: req.body
-  });
-});
-
-// Wishlist
-app.post("/api/wishlist", (req, res) => {
-  res.json({
-    message: "Wishlist request received",
-    product: req.body
-  });
-});
-
-// =================================
-// PLACE DEMO ORDER
-// =================================
-
-app.post("/api/orders", (req, res) => {
-  const nickname = String(req.body?.customer?.name || "").trim();
-  const items = req.body?.items;
-  if (!nickname || nickname.length > 30 || !Array.isArray(items) || items.length < 1 || items.length > 40) return res.status(400).json({ error: "Enter a nickname and add products." });
-  const orderItems = [];
-  for (const item of items) {
-    const product = products.find(p => p.id === Number(item.id));
-    const quantity = Number(item.quantity);
-    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return res.status(400).json({ error: "Invalid product or quantity." });
-    orderItems.push({ id: product.id, name: product.name, category: product.category, image: product.image, price: product.price, weight: product.weight, purity: product.purity, quantity });
+app.get("/api/products/:id", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT data FROM aarna_products WHERE id = $1", [Number(req.params.id)]);
+    if (!result.rowCount) return res.status(404).json({ error: "Product not found" });
+    res.json(result.rows[0].data);
+  } catch (error) {
+    res.status(503).json({ error: "Product is temporarily unavailable." });
   }
-  const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const order = { orderId: "AARNA-" + Date.now() + "-" + Math.floor(Math.random()*900+100), customer: { name: nickname }, items: orderItems, total, status: "Test Order Received", payment: "TEST ONLY - NO PAYMENT", createdAt: new Date().toISOString() };
-  orders.unshift(order);
-  saveOrders();
-  res.status(201).json({ message: "Test order saved.", order });
-});
-// Get all orders for admin dashboard
-app.get("/api/admin/orders", (req, res) => {
-  res.json(orders);
 });
 
-app.get("/api/orders/track", (req, res) => {
+app.post("/api/cart", (req, res) => res.json({ message: "Cart request received" }));
+app.post("/api/wishlist", (req, res) => res.json({ message: "Wishlist request received" }));
+
+app.post("/api/orders", async (req, res) => {
+  try {
+    const nickname = String(req.body?.customer?.name || "").trim();
+    const items = req.body?.items;
+    if (!nickname || nickname.length > 30 || !Array.isArray(items) || items.length < 1 || items.length > 40) {
+      return res.status(400).json({ error: "Enter a nickname and add products." });
+    }
+    const orderItems = [];
+    for (const item of items) {
+      const result = await pool.query("SELECT data FROM aarna_products WHERE id = $1", [Number(item.id)]);
+      const product = result.rows[0]?.data;
+      const quantity = Number(item.quantity);
+      if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+        return res.status(400).json({ error: "Invalid product or quantity." });
+      }
+      orderItems.push({
+        id: product.id, name: product.name, category: product.category,
+        image: product.image, price: Number(product.price), weight: product.weight,
+        purity: product.purity, quantity
+      });
+    }
+    const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const order = {
+      orderId: "AARNA-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100),
+      customer: { name: nickname }, items: orderItems, total,
+      status: "Test Order Received", payment: "TEST ONLY - NO PAYMENT",
+      createdAt: new Date().toISOString()
+    };
+    await pool.query(
+      "INSERT INTO aarna_orders (order_id, data) VALUES ($1, $2::jsonb)",
+      [order.orderId, JSON.stringify(order)]
+    );
+    res.status(201).json({ message: "Test order saved.", order });
+  } catch (error) {
+    console.error("Order save failed:", error);
+    res.status(503).json({ error: "Could not save the test order. Please try again later." });
+  }
+});
+
+app.get("/api/admin/orders", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT data FROM aarna_orders ORDER BY created_at DESC");
+    res.json(result.rows.map(row => row.data));
+  } catch (error) {
+    res.status(503).json({ error: "Orders are temporarily unavailable." });
+  }
+});
+
+app.get("/api/orders/track", async (req, res) => {
   const orderId = String(req.query.orderId || "").trim();
   if (!orderId || orderId.length > 60) return res.status(400).json({ message: "Enter your order ID." });
-  const order = orders.find(item => item.orderId === orderId);
-  if (!order) return res.status(404).json({ message: "No test order found. Check the order ID." });
-  res.json(order);
+  try {
+    const result = await pool.query("SELECT data FROM aarna_orders WHERE order_id = $1", [orderId]);
+    if (!result.rowCount) return res.status(404).json({ message: "No test order found. Check the order ID." });
+    res.json(result.rows[0].data);
+  } catch (error) {
+    res.status(503).json({ message: "Order tracking is temporarily unavailable." });
+  }
 });
-// Upload or change product photo
+
+// Photo uploads are disabled in this temporary free demo because the host's local
+// filesystem can reset. Existing repository images remain available.
 app.post("/api/admin/products/:id/photo", (req, res) => {
-  upload.single("photo")(req, res, err => {
-    if (err) {
-      return res.status(400).json({
-        error: err.message
-      });
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        error: "Please select a valid image."
-      });
-    }
-
-    const product = products.find(
-      p => p.id === Number(req.params.id)
-    );
-
-    if (!product) {
-      return res.status(404).json({
-        error: "Product not found"
-      });
-    }
-
-    product.image = `/images/${req.file.filename}`;
-
-    saveProducts();
-
-    res.json({
-      message: "Photo uploaded successfully",
-      product
-    });
-  });
+  res.status(503).json({ error: "Photo uploads are disabled on this temporary demo. Existing product photos are unchanged." });
 });
 
-// Add new product
-app.post("/api/admin/products", (req, res) => {
-  const { name, category, price, weight, purity } = req.body;
-
-  if (
-    !name ||
-    !category ||
-    !Number.isFinite(Number(price)) ||
-    Number(price) <= 0
-  ) {
-    return res.status(400).json({
-      error: "Enter valid product details"
-    });
+app.post("/api/admin/products", async (req, res) => {
+  const { name, category, price, weight, purity } = req.body || {};
+  if (!name || !category || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+    return res.status(400).json({ error: "Enter valid product details" });
   }
-
-  const newProduct = {
-    id: Math.max(0, ...products.map(p => p.id)) + 1,
-    name: String(name).trim(),
-    category,
-    price: Number(price),
-    weight: Number(weight) || 0,
-    purity: purity || "22K",
-    image: images[category] || ""
-  };
-
-  products.push(newProduct);
-  saveProducts();
-
-  res.status(201).json({
-    message: "Product added successfully",
-    product: newProduct
-  });
+  try {
+    const result = await pool.query("SELECT COALESCE(MAX(id), 0)::int + 1 AS next_id FROM aarna_products");
+    const product = cleanProduct({
+      id: result.rows[0].next_id, name: String(name).trim(), category,
+      price: Number(price), weight: Number(weight) || 0, purity: purity || "22K", image: ""
+    });
+    await pool.query("INSERT INTO aarna_products (id, data) VALUES ($1, $2::jsonb)", [product.id, JSON.stringify(product)]);
+    res.status(201).json({ message: "Product added successfully", product });
+  } catch (error) {
+    res.status(503).json({ error: "Could not add product." });
+  }
 });
 
-// Edit product price
-app.put("/api/admin/products/:id", (req, res) => {
-  const product = products.find(
-    p => p.id === Number(req.params.id)
-  );
-
-  if (!product) {
-    return res.status(404).json({
-      error: "Product not found"
-    });
+app.put("/api/admin/products/:id", async (req, res) => {
+  const price = Number(req.body?.price);
+  if (!Number.isFinite(price) || price <= 0) return res.status(400).json({ error: "Invalid price" });
+  try {
+    const result = await pool.query("SELECT data FROM aarna_products WHERE id = $1", [Number(req.params.id)]);
+    if (!result.rowCount) return res.status(404).json({ error: "Product not found" });
+    const product = { ...result.rows[0].data, price };
+    await pool.query("UPDATE aarna_products SET data = $2::jsonb WHERE id = $1", [product.id, JSON.stringify(product)]);
+    res.json({ message: "Product updated successfully", product });
+  } catch (error) {
+    res.status(503).json({ error: "Could not update product." });
   }
-
-  const price = Number(req.body.price);
-
-  if (!Number.isFinite(price) || price <= 0) {
-    return res.status(400).json({
-      error: "Invalid price"
-    });
-  }
-
-  product.price = price;
-  saveProducts();
-
-  res.json({
-    message: "Product updated successfully",
-    product
-  });
 });
 
-// Delete product
-app.delete("/api/admin/products/:id", (req, res) => {
-  const index = products.findIndex(
-    p => p.id === Number(req.params.id)
-  );
-
-  if (index === -1) {
-    return res.status(404).json({
-      error: "Product not found"
-    });
+app.delete("/api/admin/products/:id", async (req, res) => {
+  try {
+    const result = await pool.query("DELETE FROM aarna_products WHERE id = $1", [Number(req.params.id)]);
+    if (!result.rowCount) return res.status(404).json({ error: "Product not found" });
+    res.json({ message: "Product deleted successfully" });
+  } catch (error) {
+    res.status(503).json({ error: "Could not delete product." });
   }
-
-  products.splice(index, 1);
-  saveProducts();
-
-  res.json({
-    message: "Product deleted successfully"
-  });
 });
 
-// Live indicative gold rates
 app.get("/api/gold-rates", async (req, res) => {
   try {
-    const response = await fetch(
-      "https://api.gold-api.com/price/XAU"
-    );
-
-    if (!response.ok) {
-      throw new Error("Gold provider unavailable");
-    }
-
+    const response = await fetch("https://api.gold-api.com/price/XAU");
+    if (!response.ok) throw new Error("Gold provider unavailable");
     const data = await response.json();
-
-    const usdResponse = await fetch(
-      "https://open.er-api.com/v6/latest/USD"
-    );
-
-    if (!usdResponse.ok) {
-      throw new Error("Exchange rate unavailable");
-    }
-
+    const usdResponse = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!usdResponse.ok) throw new Error("Exchange rate unavailable");
     const usdData = await usdResponse.json();
-    const usdToInr = usdData.rates.INR;
-
-    const price24K =
-      (data.price * usdToInr) / 31.1034768;
-
+    const price24K = (data.price * usdData.rates.INR) / 31.1034768;
     res.json({
-      currency: "INR",
-      unit: "gram",
-      rates: {
-        "24K": Math.round(price24K),
-        "22K": Math.round(price24K * 22 / 24),
-        "18K": Math.round(price24K * 18 / 24)
-      },
+      currency: "INR", unit: "gram",
+      rates: { "24K": Math.round(price24K), "22K": Math.round(price24K * 22 / 24), "18K": Math.round(price24K * 18 / 24) },
       updatedAt: new Date().toISOString(),
       note: "Indicative spot rate. Making charges, stones and taxes are extra."
     });
-
   } catch (error) {
-    res.status(503).json({
-      error: "Live gold rate is temporarily unavailable"
-    });
+    res.status(503).json({ error: "Live gold rate is temporarily unavailable" });
   }
 });
 
-// Start server
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(
-    `AARNA Jewellery server running on port ${PORT}`
-  );
-});
+initializeDatabase()
+  .then(() => {
+    app.listen(PORT, "0.0.0.0", () => console.log("AARNA demo server running on port " + PORT));
+  })
+  .catch(error => {
+    console.error("AARNA startup failed:", error.message);
+    process.exit(1);
+  });

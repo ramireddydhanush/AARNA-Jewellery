@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AARNA | My Orders</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#fffaf5;
+  color:#33251e;
+}
+header{
+  background:#542b20;
+  color:white;
+  padding:20px;
+  text-align:center;
+}
+header h1{margin:0;letter-spacing:3px}
+main{
+  max-width:600px;
+  margin:35px auto;
+  padding:25px;
+  background:white;
+  border-radius:12px;
+  box-shadow:0 3px 15px #0001;
+}
+input{
+  display:block;
+  width:100%;
+  padding:14px;
+  margin:12px 0;
+  border:1px solid #ccc;
+  border-radius:7px;
+  font-size:16px;
+}
+button{
+  background:#8b5a35;
+  color:white;
+  padding:13px 22px;
+  border:0;
+  border-radius:7px;
+  cursor:pointer;
+}
+#result{margin-top:22px;line-height:1.8}
+.back{display:inline-block;margin-top:20px;color:#75442b}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AARNA</h1>
+  <p>MY ORDERS</p>
+</header>
+
+<main>
+  <h2>Track Your Orders 📦</h2>
+  <p>Enter your registered mobile number.</p>
+
+  <input id="mobile" type="tel" maxlength="10"
+  placeholder="10-digit mobile number">
+
+  <button onclick="trackOrder()">Track My Orders</button>
+
+  <div id="result"></div>
+
+  <a class="back" href="/">← Back to Shopping</a>
+</main>
+
+<script>
+async function trackOrder(){
+
+  const mobile = document.getElementById("mobile").value.trim();
+  const result = document.getElementById("result");
+
+  if(!/^\d{10}$/.test(mobile)){
+    result.textContent = "Enter a valid 10-digit mobile number.";
+    return;
+  }
+
+  result.textContent = "Finding your orders...";
+
+  try {
+
+    const response = await fetch(
+      `/api/orders/track?mobile=${encodeURIComponent(mobile)}`
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.message);
+
+    result.replaceChildren();
+
+    const heading = document.createElement("h2");
+    heading.textContent = `My Orders (${data.length})`;
+    result.appendChild(heading);
+
+    data.forEach(order => {
+
+      const card = document.createElement("div");
+      card.style.cssText =
+        "border:1px solid #ddd;padding:15px;margin:15px 0;border-radius:10px;";
+
+      const title = document.createElement("h3");
+      title.textContent = "Order ID: " + order.orderId;
+      card.appendChild(title);
+
+      const status = document.createElement("p");
+      status.textContent = "Status: " + order.status;
+      card.appendChild(status);
+
+      (order.items || []).forEach(item => {
+        const p = document.createElement("p");
+        p.textContent =
+          `${item.name} × ${item.quantity} | ${item.weight || ""}`;
+        card.appendChild(p);
+      });
+
+      const total = document.createElement("p");
+      total.textContent = "Total: ₹" + order.total;
+      card.appendChild(total);
+
+      const date = document.createElement("p");
+      date.textContent =
+        "Ordered: " + new Date(order.createdAt).toLocaleString();
+      card.appendChild(date);
+const delivery = document.createElement("p");
+
+const deliveryDate = new Date(order.createdAt);
+deliveryDate.setDate(deliveryDate.getDate() + 5);
+
+delivery.textContent =
+  "Expected Delivery: " + deliveryDate.toLocaleDateString();
+
+card.appendChild(delivery);
+      result.appendChild(card);
+    });
+
+  } catch(error) {
+    result.textContent = error.message || "Unable to find orders.";
+  }
+}
+</script>
+
+</body>
+</html>

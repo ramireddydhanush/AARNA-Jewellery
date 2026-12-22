@@ -1,0 +1,245 @@
+[
+  {
+    "id": 1,
+    "name": "Royal Emerald Gold",
+    "category": "Bangles",
+    "price": 131376,
+    "weight": 11,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797945925260-ba68cbe6-e86d-4263-8f10-476ea194ee9d.jpeg"
+  },
+  {
+    "id": 2,
+    "name": "Glapin sparkal gold",
+    "category": "Bangles",
+    "price": 313433,
+    "weight": 26,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797946646672-7d4a34bc-93f1-4d68-8d64-901a46a9b66c.jpeg"
+  },
+  {
+    "id": 3,
+    "name": "Ringo Brass Gold",
+    "category": "Bangles",
+    "price": 364046,
+    "weight": 41,
+    "purity": "18K",
+    "image": "http://localhost:3000/images/1797946882164-cfddd081-acc6-47f7-a5db-60324bec5839.jpeg"
+  },
+  {
+    "id": 4,
+    "name": "Peacock Antique Gold",
+    "category": "Temple",
+    "price": 574608,
+    "weight": 52,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797947124736-6dae1199-b51b-4445-b83a-df2640c6e120.jpeg"
+  },
+  {
+    "id": 5,
+    "name": "Kada Jaali Gold",
+    "category": "Bangles",
+    "price": 741043,
+    "weight": 67,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797947262573-8fb4dffe-fef5-4646-9319-319134a93033.jpeg"
+  },
+  {
+    "id": 6,
+    "name": "Kasubi Antique Gold",
+    "category": "Temple",
+    "price": 776477,
+    "weight": 69,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797947497709-ae56e07e-26cd-4292-a100-50638844ed59.jpeg"
+  },
+  {
+    "id": 7,
+    "name": "Darini Lakshmi Pendant Gold",
+    "category": "Necklace",
+    "price": 410375,
+    "weight": 34,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797947701046-96755cc5-91f7-489b-924f-2d67d587f61c.jpeg"
+  },
+  {
+    "id": 8,
+    "name": "Lily Golden Necklace",
+    "category": "Necklace",
+    "price": 470459,
+    "weight": 39,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797947824708-Golden_necklace_design.jpeg"
+  },
+  {
+    "id": 9,
+    "name": "Poothali Choker Gold",
+    "category": "Necklace",
+    "price": 431177,
+    "weight": 39,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797947919418-golden_choker.jpeg"
+  },
+  {
+    "id": 10,
+    "name": "Anbiya Kali Gold",
+    "category": "Necklace",
+    "price": 132806,
+    "weight": 12,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797948131295-Golden_necklace_proto-type.jpeg"
+  },
+  {
+    "id": 11,
+    "name": "Royal Thali Necklace",
+    "category": "Necklace",
+    "price": 108731,
+    "weight": 9,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797948261275-8b511cb3-d8ea-4049-88c1-56ea7e482362.jpeg"
+  },
+  {
+    "id": 12,
+    "name": "Lalit Ily Gold",
+    "category": "Earrings",
+    "price": 169216,
+    "weight": 14,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797948503901-____.jpeg"
+  },
+  {
+    "id": 13,
+    "name": "Jasi Antique Gold",
+    "category": "Earrings",
+    "price": 108731,
+    "weight": 9,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797948649160-Antique_Earrings_for_your_Ethnic_Charm___Shop_Antique_Earrings_Online.jpeg"
+  },
+  {
+    "id": 14,
+    "name": "Dangle Gold",
+    "category": "Earrings",
+    "price": 132943,
+    "weight": 11,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797948817796-jewellery_design.jpeg"
+  },
+  {
+    "id": 15,
+    "name": "Lotus Eli Gold",
+    "category": "Earrings",
+    "price": 181473,
+    "weight": 15,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797948875885-22KT_Gold_Filigree_Jhumki_Earrings_in_Chakra_Design_with_Red_Stones_for_Ethnic_Wear.jpeg"
+  },
+  {
+    "id": 16,
+    "name": "Tatli Gold",
+    "category": "Earrings",
+    "price": 144182,
+    "weight": 13,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797948984818-New_Gold_Plated_Earring_Indian_Jhumka_Drop_Dangle_Chandelier_Bollywood_Jewelry___eBay_UK.jpeg"
+  },
+  {
+    "id": 17,
+    "name": "Leaf Ring",
+    "category": "Rings",
+    "price": 84790,
+    "weight": 7,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797949210969-Elegant_Gold_Leaf_Ring___Minimalist_Nature_Inspired_Ring_for_Women.jpeg"
+  },
+  {
+    "id": 18,
+    "name": "Rosey Ring",
+    "category": "Earrings",
+    "price": 96794,
+    "weight": 8,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797949306341-1035898351812132186.jpeg"
+  },
+  {
+    "id": 19,
+    "name": "Love Infinity Ring",
+    "category": "Rings",
+    "price": 95087,
+    "weight": 8,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797949376278-1101270915165323182.jpeg"
+  },
+  {
+    "id": 20,
+    "name": "Lilly Ring",
+    "category": "Rings",
+    "price": 108733,
+    "weight": 8.99,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797949500597-ring.jpeg"
+  },
+  {
+    "id": 21,
+    "name": "Banet Ring",
+    "category": "Rings",
+    "price": 82644,
+    "weight": 7.45,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797949584873-SHOP_NOW.jpeg"
+  },
+  {
+    "id": 22,
+    "name": "Sali Ring",
+    "category": "Rings",
+    "price": 109026,
+    "weight": 7.45,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797949667153-simple_and_elegant_____.jpeg"
+  },
+  {
+    "id": 23,
+    "name": "Royal Ruby Red Bridal",
+    "category": "Bridal",
+    "price": 818318,
+    "weight": 73.76,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797949889119-______Royal_Ruby_Red_Bridal_Jewellery_Set_.jpeg"
+  },
+  {
+    "id": 24,
+    "name": "Flower Vine Bridal",
+    "category": "Bridal",
+    "price": 750306,
+    "weight": 67.54,
+    "purity": "22K",
+    "image": "http://localhost:3000/images/1797949953304-Gold_Flower_Vine_Necklace_Set___Bridal_Jewelry_with_Earrings_and_Tikka.jpeg"
+  },
+  {
+    "id": 25,
+    "name": "Traditional & Temple Bridal",
+    "category": "Temple",
+    "price": 1053921,
+    "weight": 87,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797950061600-Traditional_Temple_Jewellery_Necklace_Set_with_Lakshmi_Pendant___Jhumka_Earrings.jpeg"
+  },
+  {
+    "id": 26,
+    "name": "Jamel Bridal",
+    "category": "Bridal",
+    "price": 714795,
+    "weight": 59,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797950136802-892135007464259575.jpeg"
+  },
+  {
+    "id": 27,
+    "name": "Gigal Bridal",
+    "category": "Bridal",
+    "price": 472403,
+    "weight": 39,
+    "purity": "24K",
+    "image": "http://localhost:3000/images/1797950256693-Elegant_Traditional_Jewellery____.jpeg"
+  }
+]

@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AARNA | Admin Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f8f4ef;color:#34251d}
+header{background:#4b241d;color:white;padding:22px;text-align:center}
+header h1{margin:0;color:#e8c58b;letter-spacing:4px}
+.container{max-width:1100px;margin:30px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.stat{background:#fff;border-radius:12px;padding:20px;text-align:center}
+.stat h2{color:#a66a36;margin:8px}
+input,select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:6px}
+button{padding:11px 17px;border:0;border-radius:6px;background:#70402b;color:white;cursor:pointer;margin:4px}
+button:hover{background:#a66a36}
+.delete{background:#b52b2b}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+th{background:#f2e8df}
+.table-wrap{overflow-x:auto}
+#message{color:green}
+.order-card{border:1px solid #ead8bd;border-radius:10px;padding:18px;margin:15px 0;background:#fffdf9}
+.order-card h3{color:#70402b;margin-bottom:10px}
+.order-item{display:flex;gap:12px;align-items:center;margin:10px 0}
+.order-item img{width:65px;height:65px;object-fit:contain;background:white;border:1px solid #eee;border-radius:6px}
+.order-total{font-size:19px;font-weight:bold;color:#8a4e25;margin-top:12px}
+.order-status{color:#946323;font-weight:bold}
+.small{font-size:13px;color:#766b61}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>AARNA</h1>
+<p>Jewellery Admin Dashboard</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+<h3>Total Products</h3>
+<h2 id="totalProducts">0</h2>
+</div>
+<div class="stat">
+<h3>Categories</h3>
+<h2>6</h2>
+</div>
+<div class="stat">
+<h3>Total Demo Orders</h3>
+<h2 id="totalOrders">0</h2>
+</div>
+</div>
+
+<div class="card">
+<h2>Add New Product</h2>
+
+<input id="name" placeholder="Product Name">
+
+<select id="category">
+<option value="">Select Category</option>
+<option>Necklace</option>
+<option>Earrings</option>
+<option>Bangles</option>
+<option>Rings</option>
+<option>Temple</option>
+<option>Bridal</option>
+</select>
+
+<input id="price" type="number" placeholder="Price in ₹">
+<input id="weight" type="number" placeholder="Weight in grams">
+
+<select id="purity">
+<option value="22K">22K Gold</option>
+<option value="24K">24K Gold</option>
+<option value="18K">18K Gold</option>
+</select>
+
+<button onclick="addProduct()">Add Product</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>Product Management</h2>
+
+<input id="search" placeholder="Search products..." oninput="displayProducts()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Product</th>
+<th>Category</th>
+<th>Price</th>
+<th>Weight</th>
+<th>Purity</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="productList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- ORDERS DASHBOARD -->
+<div class="card">
+<h2>Customer Orders</h2>
+<p class="small">Demo orders received from the AARNA customer website.</p>
+
+<button onclick="loadOrders()">Refresh Orders</button>
+
+<div id="ordersList">
+Loading orders...
+</div>
+</div>
+
+</div>
+
+<script>
+let products = [];
+
+async function loadProducts(){
+try{
+const response = await fetch("/api/products");
+if(!response.ok) throw new Error("Server error");
+
+products = await response.json();
+displayProducts();
+
+}catch(error){
+document.getElementById("message").textContent =
+"Please start the AARNA server first.";
+}
+}
+
+function displayProducts(){
+const search = document.getElementById("search").value.toLowerCase();
+
+const filtered = products.filter(p =>
+p.name.toLowerCase().includes(search)
+);
+
+document.getElementById("totalProducts").textContent = products.length;
+
+document.getElementById("productList").innerHTML =
+filtered.map(p => `
+<tr>
+<td>${p.id}</td>
+<td>${p.name}</td>
+<td>${p.category}</td>
+<td>₹${p.price}</td>
+<td>${p.weight || 0} grams</td>
+<td>${p.purity || "22K"}</td>
+<td>
+<button onclick="editProduct(${p.id})">Edit</button>
+<button onclick="changeProductPhoto(${p.id})">Change Photo</button>
+<button class="delete" onclick="deleteProduct(${p.id})">Delete</button>
+</td>
+</tr>
+`).join("");
+}
+
+async function addProduct(){
+const name = document.getElementById("name").value.trim();
+const category = document.getElementById("category").value;
+const price = Number(document.getElementById("price").value);
+
+if(!name || !category || !price || price <= 0){
+alert("Please enter all product details.");
+return;
+}
+
+try{
+const response = await fetch("/api/admin/products",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name,
+category,
+price,
+weight:Number(document.getElementById("weight").value),
+purity:document.getElementById("purity").value
+})
+});
+
+if(!response.ok) throw new Error("Could not add product");
+
+document.getElementById("name").value = "";
+document.getElementById("category").value = "";
+document.getElementById("price").value = "";
+document.getElementById("weight").value = "";
+
+document.getElementById("message").textContent = "Product added!";
+await loadProducts();
+
+}catch(error){
+alert("Could not add product. Please check the server.");
+}
+}
+
+async function editProduct(id){
+const product = products.find(p => p.id === id);
+const newPrice = prompt("Enter new price:",product.price);
+
+if(newPrice === null) return;
+
+if(!Number(newPrice) || Number(newPrice) <= 0){
+alert("Enter a valid price.");
+return;
+}
+
+try{
+const response = await fetch("/api/admin/products/" + id,{
+method:"PUT",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({price:Number(newPrice)})
+});
+
+if(!response.ok) throw new Error("Edit failed");
+await loadProducts();
+
+}catch(error){
+alert("Could not edit product.");
+}
+}
+
+async function deleteProduct(id){
+if(!confirm("Delete this product?")) return;
+
+try{
+const response = await fetch("/api/admin/products/" + id,{
+method:"DELETE"
+});
+
+if(!response.ok) throw new Error("Delete failed");
+await loadProducts();
+
+}catch(error){
+alert("Could not delete product.");
+}
+}
+
+async function changeProductPhoto(productId){
+const input = document.createElement("input");
+input.type = "file";
+input.accept = "image/png,image/jpeg,image/webp";
+
+input.onchange = async () => {
+const photo = input.files[0];
+if(!photo) return;
+
+const formData = new FormData();
+formData.append("photo",photo);
+
+try{
+const response = await fetch(
+"/api/admin/products/" + productId + "/photo",
+{method:"POST",body:formData}
+);
+
+const result = await response.json();
+
+if(!response.ok) throw new Error(result.error);
+
+alert("Photo uploaded successfully!");
+await loadProducts();
+
+}catch(error){
+alert("Upload failed: " + error.message);
+}
+};
+
+input.click();
+}
+
+// LOAD CUSTOMER ORDERS
+async function loadOrders(){
+const ordersList = document.getElementById("ordersList");
+
+ordersList.innerHTML = "Loading orders...";
+
+try{
+const response = await fetch("/api/admin/orders");
+
+if(!response.ok) throw new Error("Could not load orders");
+
+const orders = await response.json();
+
+document.getElementById("totalOrders").textContent = orders.length;
+
+if(!orders.length){
+ordersList.innerHTML = "<p>No customer orders yet.</p>";
+return;
+}
+
+ordersList.innerHTML = orders.map(order => `
+<div class="order-card">
+
+<h3>Order ID: ${order.orderId}</h3>
+
+<p><b>Customer:</b> ${order.customer.name}</p>
+<p><b>Mobile:</b> ${order.customer.mobile}</p>
+<p><b>Address:</b> ${order.customer.address}</p>
+
+<p><b>Date:</b> ${new Date(order.createdAt).toLocaleString("en-IN")}</p>
+
+<p class="order-status">${order.status}</p>
+
+<hr style="margin:12px 0">
+
+<h4>Ordered Products</h4>
+
+${order.items.map(item => `
+<div class="order-item">
+<img src="${item.image || ""}" alt="${item.name}">
+<div>
+<b>${item.name}</b>
+<p class="small">${item.weight || 0} grams | ${item.purity || "22K"}</p>
+<p>Quantity: ${item.quantity}</p>
+<p>₹${Number(item.price).toLocaleString("en-IN")} each</p>
+</div>
+</div>
+`).join("")}
+
+<div class="order-total">
+Total: ₹${Number(order.total).toLocaleString("en-IN")}
+</div>
+
+<p class="small">${order.payment}</p>
+
+</div>
+`).join("");
+
+}catch(error){
+ordersList.innerHTML =
+"<p>Cannot load orders. Please check that the server is running.</p>";
+}
+}
+
+loadProducts();
+loadOrders();
+
+</script>
+
+</body>
+</html>

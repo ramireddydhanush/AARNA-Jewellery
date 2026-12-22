@@ -113,7 +113,7 @@ th{background:#f2e8df}
 <!-- ORDERS DASHBOARD -->
 <div class="card">
 <h2>Customer Orders</h2>
-<p class="small">Demo orders received from the AARNA customer website.</p>
+<p class="small">Test orders from friends. This private dashboard requires your admin key.</p>
 
 <button onclick="loadOrders()">Refresh Orders</button>
 
@@ -125,11 +125,18 @@ Loading orders...
 </div>
 
 <script>
+async function adminFetch(url, options = {}) {
+  let key = sessionStorage.getItem("aarnaAdminKey");
+  if (!key) { key = prompt("Enter your private AARNA admin key:"); if (!key) throw new Error("Admin key required."); sessionStorage.setItem("aarnaAdminKey", key); }
+  const response = await fetch(url, {...options, headers: {...(options.headers || {}), "x-admin-key": key}});
+  if (response.status === 401) sessionStorage.removeItem("aarnaAdminKey");
+  return response;
+}
 let products = [];
 
 async function loadProducts(){
 try{
-const response = await fetch("/api/products");
+const response = await adminFetch("/api/products");
 if(!response.ok) throw new Error("Server error");
 
 products = await response.json();
@@ -179,7 +186,7 @@ return;
 }
 
 try{
-const response = await fetch("/api/admin/products",{
+const response = await adminFetch("/api/admin/products",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({
@@ -218,7 +225,7 @@ return;
 }
 
 try{
-const response = await fetch("/api/admin/products/" + id,{
+const response = await adminFetch("/api/admin/products/" + id,{
 method:"PUT",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({price:Number(newPrice)})
@@ -236,7 +243,7 @@ async function deleteProduct(id){
 if(!confirm("Delete this product?")) return;
 
 try{
-const response = await fetch("/api/admin/products/" + id,{
+const response = await adminFetch("/api/admin/products/" + id,{
 method:"DELETE"
 });
 
@@ -261,7 +268,7 @@ const formData = new FormData();
 formData.append("photo",photo);
 
 try{
-const response = await fetch(
+const response = await adminFetch(
 "/api/admin/products/" + productId + "/photo",
 {method:"POST",body:formData}
 );
@@ -288,7 +295,7 @@ const ordersList = document.getElementById("ordersList");
 ordersList.innerHTML = "Loading orders...";
 
 try{
-const response = await fetch("/api/admin/orders");
+const response = await adminFetch("/api/admin/orders");
 
 if(!response.ok) throw new Error("Could not load orders");
 
@@ -307,8 +314,6 @@ ordersList.innerHTML = orders.map(order => `
 <h3>Order ID: ${order.orderId}</h3>
 
 <p><b>Customer:</b> ${order.customer.name}</p>
-<p><b>Mobile:</b> ${order.customer.mobile}</p>
-<p><b>Address:</b> ${order.customer.address}</p>
 
 <p><b>Date:</b> ${new Date(order.createdAt).toLocaleString("en-IN")}</p>
 

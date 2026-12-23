@@ -143,6 +143,12 @@ function loadProducts(){
     });
 }
 
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+
 function loadCategory(category){
   currentCategory = category;
   document.getElementById("heading").textContent =
@@ -168,13 +174,13 @@ function renderProducts(){
 
   productList.innerHTML = filtered.map(product=>`
     <div class="product">
-      <img src="${product.image || ""}"
-        alt="${product.name}"
+      <img src="${escapeHtml(product.image || "")}"
+        alt="${escapeHtml(product.name)}"
         onerror="this.onerror=null;this.src='https://placehold.co/600x400/f5e5cc/702b30?text=AARNA+Jewellery'">
 
-      <h3>${product.name}</h3>
+      <h3>${escapeHtml(product.name)}</h3>
 
-      <p class="category">${product.category}</p>
+      <p class="category">${escapeHtml(product.category)}</p>
 
       <p class="price">₹${money(product.price)}</p>
 
@@ -184,7 +190,7 @@ function renderProducts(){
           ? Number(product.weight).toFixed(2)+" grams"
           : "Not added yet"
         }</p>
-        <p>Purity: ${product.purity || "22K"}</p>
+        <p>Purity: ${escapeHtml(product.purity || "22K")}</p>
       </div>
 
       <div class="actions">
@@ -250,11 +256,11 @@ function showExtra(title,items){
   document.getElementById("extraList").innerHTML =
     items.length ? items.map(item=>`
       <div class="product">
-        <img src="${item.image || ""}"
-          alt="${item.name}"
+        <img src="${escapeHtml(item.image || "")}"
+          alt="${escapeHtml(item.name)}"
           onerror="this.onerror=null;this.src='https://placehold.co/600x400?text=AARNA+Jewellery'">
 
-        <h3>${item.name}</h3>
+        <h3>${escapeHtml(item.name)}</h3>
 
         <p class="price">₹${money(item.price)}</p>
 
@@ -264,7 +270,7 @@ function showExtra(title,items){
             ? Number(item.weight).toFixed(2)+" grams"
             : "Not added yet"
           }</p>
-          <p>Purity: ${item.purity || "22K"}</p>
+          <p>Purity: ${escapeHtml(item.purity || "22K")}</p>
           ${title==="Your Shopping Cart"
             ? `<p>Quantity: ${item.quantity}</p>`
             : ""}
@@ -448,7 +454,7 @@ localStorage.setItem("aarnaLastOrderId", result.order.orderId);
       <div style="text-align:center;padding:30px">
         <h2 style="color:green">Order Confirmed!</h2>
         <h3>AARNA JEWELLERY</h3>
-        <p>Order ID: <b>${String(result.order.orderId)}</b></p>
+        <p>Order ID: <b>${escapeHtml(result.order.orderId)}</b></p>
         <h3>Total: ₹${money(result.order.total)}</h3>
         <p>Your demo order has been saved successfully.</p>
         <p>No payment has been processed.</p>
@@ -515,15 +521,15 @@ async function trackAarnaOrder() {
     }
 
     const items = data.items.map(item =>
-      `${item.name} × ${item.quantity} (${item.weight || ""})`
+      `${escapeHtml(item.name)} × ${item.quantity} (${escapeHtml(item.weight || "")})`
     ).join("<br>");
 
     resultBox.innerHTML = `
       <h3>Order Found!</h3>
-      <p><b>Order ID:</b> ${data.orderId}</p>
+      <p><b>Order ID:</b> ${escapeHtml(data.orderId)}</p>
       <p><b>Products:</b><br>${items}</p>
       <p><b>Total:</b> ₹${data.total}</p>
-      <p><b>Status:</b> ${data.status}</p>
+      <p><b>Status:</b> ${escapeHtml(data.status)}</p>
       <p><b>Ordered on:</b> ${new Date(data.createdAt).toLocaleString()}</p>
     `;
 

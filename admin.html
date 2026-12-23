@@ -127,6 +127,12 @@ Loading orders...
 <script>
 let products = [];
 
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+
 async function loadProducts(){
 try{
 const response = await fetch("/api/products");
@@ -154,11 +160,11 @@ document.getElementById("productList").innerHTML =
 filtered.map(p => `
 <tr>
 <td>${p.id}</td>
-<td>${p.name}</td>
-<td>${p.category}</td>
+<td>${escapeHtml(p.name)}</td>
+<td>${escapeHtml(p.category)}</td>
 <td>₹${p.price}</td>
-<td>${p.weight || 0} grams</td>
-<td>${p.purity || "22K"}</td>
+<td>${escapeHtml(p.weight || 0)} grams</td>
+<td>${escapeHtml(p.purity || "22K")}</td>
 <td>
 <button onclick="editProduct(${p.id})">Edit</button>
 <button onclick="changeProductPhoto(${p.id})">Change Photo</button>
@@ -304,15 +310,15 @@ return;
 ordersList.innerHTML = orders.map(order => `
 <div class="order-card">
 
-<h3>Order ID: ${order.orderId}</h3>
+<h3>Order ID: ${escapeHtml(order.orderId)}</h3>
 
-<p><b>Customer:</b> ${order.customer.name}</p>
-<p><b>Mobile:</b> ${order.customer.mobile}</p>
-<p><b>Address:</b> ${order.customer.address}</p>
+<p><b>Customer:</b> ${escapeHtml(order.customer.name)}</p>
+<p><b>Mobile:</b> ${escapeHtml(order.customer.mobile)}</p>
+<p><b>Address:</b> ${escapeHtml(order.customer.address)}</p>
 
 <p><b>Date:</b> ${new Date(order.createdAt).toLocaleString("en-IN")}</p>
 
-<p class="order-status">${order.status}</p>
+<p class="order-status">${escapeHtml(order.status)}</p>
 
 <hr style="margin:12px 0">
 
@@ -320,10 +326,10 @@ ordersList.innerHTML = orders.map(order => `
 
 ${order.items.map(item => `
 <div class="order-item">
-<img src="${item.image || ""}" alt="${item.name}">
+<img src="${escapeHtml(item.image || "")}" alt="${escapeHtml(item.name)}">
 <div>
-<b>${item.name}</b>
-<p class="small">${item.weight || 0} grams | ${item.purity || "22K"}</p>
+<b>${escapeHtml(item.name)}</b>
+<p class="small">${escapeHtml(item.weight || 0)} grams | ${escapeHtml(item.purity || "22K")}</p>
 <p>Quantity: ${item.quantity}</p>
 <p>₹${Number(item.price).toLocaleString("en-IN")} each</p>
 </div>
@@ -334,7 +340,7 @@ ${order.items.map(item => `
 Total: ₹${Number(order.total).toLocaleString("en-IN")}
 </div>
 
-<p class="small">${order.payment}</p>
+<p class="small">${escapeHtml(order.payment)}</p>
 
 </div>
 `).join("");

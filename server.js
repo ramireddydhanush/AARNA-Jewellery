@@ -11,14 +11,13 @@ const PORT = 3000;
 // Basic setup
 app.use(cors());
 app.use(express.json());
-app.use("/images", express.static(path.join(__dirname, "images")));
 
-// Make sure images folder exists
+// Product images
 const imagesFolder = path.join(__dirname, "images");
 
-if (!fs.existsSync(imagesFolder)) {
-  fs.mkdirSync(imagesFolder, { recursive: true });
-}
+app.get("/images/:file", (req, res) => {
+  res.sendFile(path.join(imagesFolder, path.basename(req.params.file)));
+});
 
 // Photo upload setup
 const storage = multer.diskStorage({
@@ -120,19 +119,22 @@ if (fs.existsSync(productsFile)) {
 
 products = products.map(product => ({
   ...product,
-  image: product.image ||
+  image: (product.image ||
     (product.id === 1
-      ? `http://localhost:${PORT}/images/bridal-necklace.png`
-      : images[product.category]),
+      ? "/images/bridal-necklace.png"
+      : images[product.category]) || ""
+  ).replace("http://localhost:3000", ""),
   weight: Number(product.weight) || 0,
   purity: product.purity || "22K"
 }));
 
 function saveProducts() {
-  fs.writeFileSync(
-    productsFile,
-    JSON.stringify(products, null, 2)
-  );
+  try {
+    fs.writeFileSync(productsFile, JSON.stringify(products, null, 2));
+  } catch (error) {
+    // Vercel does not allow writing to project files
+    console.error("Could not save products:", error.message);
+  }
 }
 
 saveProducts();
@@ -161,10 +163,12 @@ if (fs.existsSync(ordersFile)) {
 }
 
 function saveOrders() {
-  fs.writeFileSync(
-    ordersFile,
-    JSON.stringify(orders, null, 2)
-  );
+  try {
+    fs.writeFileSync(ordersFile, JSON.stringify(orders, null, 2));
+  } catch (error) {
+    // Vercel does not allow writing to project files
+    console.error("Could not save orders:", error.message);
+  }
 }
 
 // Home
@@ -360,7 +364,7 @@ app.post("/api/admin/products/:id/photo", (req, res) => {
     }
 
     product.image =
-      `http://localhost:${PORT}/images/${req.file.filename}`;
+      `/images/${req.file.filename}`;
 
     saveProducts();
 
@@ -501,8 +505,10 @@ app.get("/api/gold-rates", async (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(
-    `AARNA Jewellery server running on port ${PORT}`
-  );
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`AARNA Jewellery server running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

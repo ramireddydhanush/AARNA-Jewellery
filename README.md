@@ -27,7 +27,8 @@ A demo online store for traditional South Indian jewellery, built with Node.js a
 Taken from the app running locally with sample details.
 
 ### Home
-![Home page](screenshots/home.png)
+![Home page](![Uploading image.png…]()
+)
 
 ### Products
 ![Product list](screenshots/products.png)

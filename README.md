@@ -106,3 +106,4 @@ On Windows, after `npm install`, you can also double-click `START AARNA.bat`.
 - Add a database
 - Add admin login
 - Add online payments
+Updated from my Kali laptop
